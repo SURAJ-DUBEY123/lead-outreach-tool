@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+  <h1 class="page-title">Settings</h1>
+  <p class="page-subtitle">Connect your Search and Mail providers.</p>
+
+  <form method="POST">
+    <div class="panel">
+      <h3>SerpAPI <span class="{{ 'status-connected' if search_connected else 'status-disconnected' }}">· {{ "connected" if search_connected else "not connected" }}</span></h3>
+      <div class="field">
+        <label for="serpapi_key">API key</label>
+        <input type="password" id="serpapi_key" name="serpapi_key" value="{{ serpapi_key }}" placeholder="Paste your SerpAPI key">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Gmail SMTP <span class="{{ 'status-connected' if mail_connected else 'status-disconnected' }}">· {{ "connected" if mail_connected else "not connected" }}</span></h3>
+      <div class="field-row">
+        <div class="field">
+          <label for="email">Gmail address</label>
+          <input type="email" id="email" name="email" value="{{ email }}" placeholder="you@gmail.com">
+        </div>
+        <div class="field">
+          <label for="app_pass">App password</label>
+          <input type="password" id="app_pass" name="app_pass" placeholder="16-character app password">
+        </div>
+      </div>
+      <p class="muted-text">
+        Not your normal Gmail password — generate a 16-character App Password from your
+        Google Account (requires 2-Step Verification enabled).
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3>Outreach details</h3>
+      <div class="field-row">
+        <div class="field">
+          <label for="sender_name">Sender display name</label>
+          <input type="text" id="sender_name" name="sender_name" value="{{ sender_name }}" placeholder="Singing Bowl Export">
+        </div>
+        <div class="field">
+          <label for="whatsapp_number">WhatsApp number</label>
+          <input type="text" id="whatsapp_number" name="whatsapp_number" value="{{ whatsapp_number }}" placeholder="+91XXXXXXXXXX">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" type="submit">Save Settings</button>
+    <a class="btn secondary" href="{{ url_for('index') }}">Back to Dashboard</a>
+  </form>
+{% endblock %}

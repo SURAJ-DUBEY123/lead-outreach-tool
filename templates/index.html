@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Singing Bowl Export Desk{% endblock %}
+{% block content %}
+
+  <div class="header-panel">
+    <div class="header-text">
+      <div class="eyebrow">Himalayan Wellness Exports</div>
+      <h1>Singing Bowl Export Desk</h1>
+      <p class="header-subtitle">Find real business emails, manage buyer leads, and send focused catalog outreach from one clean dashboard.</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn secondary" href="{{ url_for('export_csv') }}">Export CSV</a>
+      <button class="btn danger" type="button" id="reset-db-btn">Reset Database</button>
+      <form id="reset-db-form" method="POST" action="{{ url_for('reset_database') }}" style="display:none;"></form>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card">
+      <div class="label">Total Leads</div>
+      <div class="value">{{ stats.total_leads }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Contacted</div>
+      <div class="value">{{ stats.contacted }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Emails Sent</div>
+      <div class="value">{{ stats.emails_sent }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Failed</div>
+      <div class="value">{{ stats.failed }}</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card status-card">
+      <div class="label">Search API</div>
+      <div class="status-row">
+        <span class="pulse {{ 'on' if search_connected else 'off' }}"></span>
+        <span class="{{ 'status-connected' if search_connected else 'status-disconnected' }}">
+          {{ "Connected" if search_connected else "Not connected" }}
+        </span>
+      </div>
+      <div class="sub">{{ "SERPAPI" if search_connected else "Add a key in Settings" }}</div>
+    </div>
+    <div class="card status-card">
+      <div class="label">Send Mail</div>
+      <div class="status-row">
+        <span class="pulse {{ 'on' if mail_connected else 'off' }}"></span>
+        <span class="{{ 'status-connected' if mail_connected else 'status-disconnected' }}">
+          {{ "Connected" if mail_connected else "Not connected" }}
+        </span>
+      </div>
+      <div class="sub">{{ mail_account if mail_connected else "Add Gmail credentials in Settings" }}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Search leads</h3>
+    <form method="POST" action="{{ url_for('search_leads') }}">
+      <div class="field-row">
+        <div class="field">
+          <label for="keywords">Search Keywords</label>
+          <input type="text" id="keywords" name="keywords" placeholder="singing bowls wholesale" required>
+        </div>
+        <div class="field">
+          <label for="countries">Countries</label>
+          <input type="text" id="countries" name="countries" placeholder="USA, UK">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="limit">Limit</label>
+          <input type="number" id="limit" name="limit" value="5" min="1" max="50">
+        </div>
+        <div class="field">
+          <label for="seed_urls">Seed URLs</label>
+          <input type="text" id="seed_urls" name="seed_urls" placeholder="https://example.com/contact, https://example.org">
+        </div>
+      </div>
+      <button class="btn" type="submit" {{ "disabled" if not search_connected }}>Search Leads</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>Catalog PDF</h3>
+    <p class="muted-text">
+      {% if catalog_uploaded %}
+        Uploaded — <a href="{{ url_for('static', filename='') }}../uploads/catalog.pdf" target="_blank">view file</a>
+      {% else %}
+        No catalog uploaded yet.
+      {% endif %}
+    </p>
+    <form method="POST" action="{{ url_for('upload_catalog') }}" enctype="multipart/form-data" class="inline-form">
+      <input type="file" name="catalog" accept="application/pdf" required>
+      <button class="btn secondary" type="submit">Upload PDF</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h3>Compose outreach</h3>
+    <div class="field" style="margin-bottom: 16px;">
+      <label for="email-subject">Email Subject</label>
+      <input type="text" id="email-subject" value="{{ default_subject }}">
+    </div>
+    <div class="field" style="margin-bottom: 16px;">
+      <label for="html-template">HTML Template</label>
+      <textarea id="html-template" rows="5">{{ default_template }}</textarea>
+      <div class="hint">Merge tags: {{ '{{ownerName}}' }}, {{ '{{businessName}}' }}, {{ '{{whatsappNumber}}' }}, {{ '{{unsubscribeUrl}}' }}</div>
+    </div>
+    <button class="btn" type="button" id="send-bulk-btn" {{ "disabled" if not mail_connected }}>Send Bulk Email</button>
+    <div id="send-log" class="send-log"></div>
+  </div>
+
+  <div class="panel table-panel">
+    <h3>Leads</h3>
+    {% if not leads %}
+      <div class="empty-state">No leads yet — run a search above.</div>
+    {% else %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Business</th><th>Owner</th><th>Email</th><th>Phone</th>
+              <th>Country</th><th>Source</th><th>Score</th><th>Contacted</th>
+              <th>Mail</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody">
+            {% for lead in leads %}
+            <tr data-lead-id="{{ lead.id }}">
+              <td>
+                <strong>{{ lead.business_name }}</strong><br>
+                {% if lead.website %}<a href="{{ lead.website }}" target="_blank" class="site-link">Website</a>{% endif %}
+              </td>
+              <td>{{ lead.owner or "-" }}</td>
+              <td>{{ lead.email }}</td>
+              <td>{{ lead.phone or "-" }}</td>
+              <td>{{ lead.country or "-" }}</td>
+              <td>{{ lead.source }}</td>
+              <td>{{ lead.score }}</td>
+              <td class="contacted-cell">{{ "Yes" if lead.contacted else "No" }}</td>
+              <td><button class="btn small send-one-btn" data-lead-id="{{ lead.id }}" {{ "disabled" if not mail_connected }}>Send</button></td>
+              <td><button class="btn small danger delete-btn" data-lead-id="{{ lead.id }}">Delete</button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
